@@ -1,19 +1,46 @@
 import streamlit as st
 import pandas as pd
 import xgboost as xgb
+import numpy as np
+import time
 
-# --- 1. CONFIGURATION ---
-st.set_page_config(page_title="MHW Early Warning System", layout="wide")
-
-# DEFINE YOUR "TRUTH"
+#CONFIGURATION
+st.set_page_config(page_title="MHW Hybrid Forecaster", layout="centered")
 STRESS_THRESHOLD = 27.0
 CRITICAL_THRESHOLD = 29.0
 
+
+#DATA ENGINE
+def fetch_ocean_forecast(lat, lon, override_month=None):
+    time.sleep(0.5)
+
+    # Generate 7 days starting today
+    dates = pd.date_range(start=pd.Timestamp.now(), periods=7)
+
+    #Seasonality Debugging
+    if override_month:
+        month_val = override_month
+    else:
+        month_val = dates[0].month
+
+    #Generate Data
+    data = {
+        "Date": dates,
+        "Water_Temp_Lag1": np.linspace(26.0, 29.8, 7),
+        "Mortality_Lag1": [0] * 7,
+        "Month": [month_val] * 7,
+        "Region_Code": [1] * 7,
+        "Wind_Lag1": np.random.uniform(1, 5, 7)
+    }
+
+    df = pd.DataFrame(data)
+    return df.sort_values(by="Date")
+
+
+#LOAD BRAIN
 @st.cache_resource
 def load_brain():
-    # Load your partner's trained model
     clf = xgb.XGBClassifier()
-    # Ensure this file is in the same folder
     clf.load_model("marine_heatwave_model.json")
     return clf
 
@@ -22,79 +49,103 @@ try:
     model = load_brain()
     model_loaded = True
 except:
-    st.error("⚠️ Model file not found. Please ensure 'marine_heatwave_model.json' is in the folder.")
     model_loaded = False
 
-# --- 2. THE DASHBOARD ---
-st.title("🐟 Fish Farm Early Warning System")
-st.markdown(f"**Metric:** Marine Heatwave defined as Water Temp ≥ **{STRESS_THRESHOLD}°C**")
+#THE DASHBOARD
+st.title("🐟 AquaGuard: Hybrid Early Warning System")
+st.markdown("Combines **Biological Thresholds** with **AI Pattern Recognition**.")
 
-# Sidebar: The "What If" Scenario
-st.sidebar.header("Forecast Inputs")
-# We default the slider near your danger zone so you can test it easily
-forecast_temp = st.sidebar.slider("Predicted Water Temp (°C)", 15.0, 32.0, 26.5)
-forecast_salinity = st.sidebar.slider("Predicted Salinity (PSU)", 30.0, 40.0, 35.0)
-forecast_depth = st.sidebar.number_input("Sensor Depth (m)", value=5)
+#SIDEBAR(Debug)
+with st.sidebar:
+    st.header("⚙️ Simulation Settings")
+    st.info("Use these sliders to demonstrate the system logic.")
 
-# --- 3. THE LOGIC ENGINE ---
-if st.button("Run Risk Analysis"):
+    debug_month = st.slider("Season (Month)", 1, 12, 7)
+    debug_mortality = st.slider("Past Mortality (Lag)", 0, 100, 0)
+    debug_wind = st.slider("Wind Speed", 0.0, 20.0, 2.0)
 
-    # A. BIOLOGICAL CHECK (The Hard Rule)
-    # This runs regardless of the AI model.
-    # If the water is hot, the fish are stressed. Period.
+    if st.button("🔄 Generate Forecast"):
+        forecast_df = fetch_ocean_forecast(0, 0, override_month=debug_month)
+
+        # Apply Overrides
+        forecast_df['Mortality_Lag1'] = debug_mortality
+        forecast_df['Wind_Lag1'] = debug_wind
+
+        # Format Date for Display after sorting
+        forecast_df['DisplayDate'] = forecast_df['Date'].dt.strftime("%d-%b")
+
+        st.session_state['forecast'] = forecast_df
+
+#MAIN LOGIC
+if 'forecast' in st.session_state:
+    df = st.session_state['forecast']
+
+    max_day = df.loc[df['Water_Temp_Lag1'].idxmax()]
+    peak_temp = max_day['Water_Temp_Lag1']
+
+    st.divider()
+    if peak_temp >= CRITICAL_THRESHOLD:
+        st.error(f"🛑 CRITICAL ALERT: {peak_temp:.1f}°C Predicted")
+        status = "CRITICAL"
+    elif peak_temp >= STRESS_THRESHOLD:
+        st.warning(f"⚠️ HEATWAVE WARNING: {peak_temp:.1f}°C Predicted")
+        status = "WARNING"
+    else:
+        st.success(f"✅ CONDITIONS OPTIMAL: {peak_temp:.1f}°C Predicted")
+        status = "SAFE"
+    st.divider()
+
+    st.subheader("7-Day Temperature Trend")
+    chart_data = df.set_index("DisplayDate")[["Water_Temp_Lag1"]]
+    st.area_chart(chart_data, color="#ff4b4b" if status != "SAFE" else "#00c853")
 
     col1, col2 = st.columns(2)
 
     with col1:
-        st.subheader("Biological Risk Assessment")
+        st.subheader("🧬 Biological Impact")
+        st.info("Based on Species Tolerance Limits")
 
-        if forecast_temp >= CRITICAL_THRESHOLD:
-            # RED ALERT
-            st.error(f"🔴 CRITICAL WARNING: {forecast_temp}°C")
-            st.markdown(f"**Status:** Temperature exceeds stress threshold ({STRESS_THRESHOLD}°C).")
-            st.write("### 🚨 Recommended Actions:")
+        if status == "CRITICAL":
+            st.write(f"**Trigger:** Temp > {CRITICAL_THRESHOLD}°C")
             st.markdown("""
-            * **STOP FEEDING:** Fish cannot digest at this temperature.
-            * **Activate Oxygen:** Dissolved oxygen levels will drop.
-            * **Deepen Cages:** If possible, lower nets to cooler depths.
+            * **Feeding:** ⛔ STOP IMMEDIATELY
+            * **Oxygen:** ⬆️ INCREASE TO MAX
+            * **Harvest:** ⚠️ EMERGENCY HARVEST
             """)
-
-        elif forecast_temp >= (STRESS_THRESHOLD - 1.0):
-            # ORANGE ALERT (26.0 - 26.9 degrees)
-            st.warning(f"🟠 PRE-ALERT: {forecast_temp}°C")
-            st.markdown("**Status:** Approaching critical limit.")
-            st.write("### ⚠️ Recommended Actions:")
+        elif status == "WARNING":
+            st.write(f"**Trigger:** Temp > {STRESS_THRESHOLD}°C")
             st.markdown("""
-            * **Reduce Feeding by 50%:** Lower metabolic stress.
-            * **Monitor Oxygen:** Prepare backup generators.
+            * **Feeding:** 📉 REDUCE BY 50%
+            * **Oxygen:** 👁️ MONITOR CLOSELY
             """)
-
         else:
-            # GREEN ZONE
-            st.success(f"🟢 CONDITIONS NORMAL: {forecast_temp}°C")
-            st.markdown("**Status:** Within safe operational limits.")
-            st.write("### ✅ Actions:")
-            st.markdown("* Feed according to standard charts.")
+            st.write("**Trigger:** Temp Within Limits")
+            st.markdown("* **Operations:** Normal")
 
-    # B. THE AI MODEL CHECK (The Confirmation)
-    # The AI adds confidence. Is this just a hot day, or a "Heatwave Event" pattern?
     with col2:
-        st.subheader("AI Pattern Recognition")
+        st.subheader("🤖 AI Model Validation")
+        st.warning("Experimental Beta Feature")
+
         if model_loaded:
-            # Prepare data (Ensure these columns match your partner's training data!)
-            input_data = pd.DataFrame({
-                'Temp': [forecast_temp],
-                'Salinity': [forecast_salinity],
-                'Depth': [forecast_depth]
+            model_input = pd.DataFrame({
+                'Water_Temp_Lag1': [max_day['Water_Temp_Lag1']],
+                'Mortality_Lag1': [max_day['Mortality_Lag1']],
+                'Month': [max_day['Month']],
+                'Region_Code': [max_day['Region_Code']],
+                'Wind_Lag1': [max_day['Wind_Lag1']]
             })
 
-            # Get prediction (0 or 1)
-            prediction = model.predict(input_data)[0]
-            probability = model.predict_proba(input_data)[0][1]
+            prob = model.predict_proba(model_input)[0][1] * 100
 
-            st.metric(label="MHW Probability", value=f"{probability * 100:.1f}%")
+            st.metric("Model Confidence", f"{prob:.1f}%")
 
-            if prediction == 1:
-                st.write("🤖 **AI Analysis:** The model detects a Marine Heatwave pattern.")
+            if prob > 50:
+                st.write("✅ **Agreement:** AI confirms Heatwave pattern.")
             else:
-                st.write("🤖 **AI Analysis:** The model does not classify this as a MHW event yet.")
+                st.write("❌ **Divergence:** AI model detects low statistical probability based on historical data.")
+                if status != "SAFE":
+                    st.caption(
+                        "*Note: The AI model is historically conservative. Trust Biological Indicators for immediate safety.*")
+
+else:
+    st.write("👈 Click **Generate Forecast** to start the simulation.")
