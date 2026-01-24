@@ -5,15 +5,14 @@ import xgboost as xgb
 # --- 1. CONFIGURATION ---
 st.set_page_config(page_title="MHW Early Warning System", layout="wide")
 
-# DEFINE YOUR "TRUTH"
+
 STRESS_THRESHOLD = 27.0
 
 
 @st.cache_resource
 def load_brain():
-    # Load your partner's trained model
+    # Load the trained model
     clf = xgb.XGBClassifier()
-    # Ensure this file is in the same folder
     clf.load_model("marine_heatwave_model.json")
     return clf
 
@@ -29,19 +28,13 @@ except:
 st.title("🐟 Fish Farm Early Warning System")
 st.markdown(f"**Metric:** Marine Heatwave defined as Water Temp ≥ **{STRESS_THRESHOLD}°C**")
 
-# Sidebar: The "What If" Scenario
 st.sidebar.header("Forecast Inputs")
-# We default the slider near your danger zone so you can test it easily
 forecast_temp = st.sidebar.slider("Predicted Water Temp (°C)", 15.0, 32.0, 26.5)
 forecast_salinity = st.sidebar.slider("Predicted Salinity (PSU)", 30.0, 40.0, 35.0)
 forecast_depth = st.sidebar.number_input("Sensor Depth (m)", value=5)
 
 # --- 3. THE LOGIC ENGINE ---
 if st.button("Run Risk Analysis"):
-
-    # A. BIOLOGICAL CHECK (The Hard Rule)
-    # This runs regardless of the AI model.
-    # If the water is hot, the fish are stressed. Period.
 
     col1, col2 = st.columns(2)
 
@@ -76,8 +69,6 @@ if st.button("Run Risk Analysis"):
             st.write("### ✅ Actions:")
             st.markdown("* Feed according to standard charts.")
 
-    # B. THE AI MODEL CHECK (The Confirmation)
-    # The AI adds confidence. Is this just a hot day, or a "Heatwave Event" pattern?
     with col2:
         st.subheader("AI Pattern Recognition")
         if model_loaded:
