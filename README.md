@@ -72,16 +72,15 @@ FishFarmMHW/
 └── README.md
 ```
 
-## 📸 Screenshots
-
-<!-- Add screenshots of your app here -->
-![Dashboard screenshot](./screenshots/dashboard.png)
-
 ## 👤 Author
 
 **Aggelos Psaras**  
 Department of Informatics, University of Piraeus  
-GitHub: [@your-username](https://github.com/your-username)
+GitHub: [@AggelosPsaras](https://github.com/AggelosPsaras/)
+
+**Panos Georgakopoulos**  
+Department of Informatics, University of Piraeus  
+GitHub: [@panosgeorgakopoulos](https://github.com/panosgeorgakopoulos#panos-georgakopoulos)
 
 ## 📄 License
 
