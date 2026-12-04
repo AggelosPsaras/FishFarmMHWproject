@@ -89,7 +89,13 @@ FishFarmMHWproject/
 
 This is an academic proof of concept. The thresholds and recommendations are for demonstration only and shouldn't replace expert judgement in real farm operations.
 
-## Author
+## Authors
 
 **Aggelos Psaras**, Department of Informatics, University of Piraeus  
 GitHub: [@AggelosPsaras](https://github.com/AggelosPsaras)
+
+**Panos Georgakopoulos**, Department of Informatics, University of Piraeus  
+GitHub: [@panosgeorgakopoulos](https://github.com/panosgeorgakopoulos)
+
+**Despoina Pratth**, Department of Informatics, University of Piraeus  
+GitHub: [@despoinapr](https://github.com/despoinapr)
