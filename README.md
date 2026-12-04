@@ -76,7 +76,7 @@ FishFarmMHW/
 
 **Aggelos Psaras**  
 Department of Informatics, University of Piraeus  
-GitHub: [@AggelosPsaras](https://github.com/AggelosPsaras/)
+GitHub: [@AggelosPsaras](https://github.com/AggelosPsaras)
 
 **Panos Georgakopoulos**  
 Department of Informatics, University of Piraeus  
