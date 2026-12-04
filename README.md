@@ -93,3 +93,7 @@ GitHub: [@AggelosPsaras](https://github.com/AggelosPsaras)
 **Panos Georgakopoulos**  
 Department of Informatics, University of Piraeus  
 GitHub: [@panosgeorgakopoulos](https://github.com/panosgeorgakopoulos#panos-georgakopoulos)
+
+**Despoina Pratth**  
+Department of Informatics, University of Piraeus  
+GitHub: [@despoinapr](https://github.com/despoinapr)
